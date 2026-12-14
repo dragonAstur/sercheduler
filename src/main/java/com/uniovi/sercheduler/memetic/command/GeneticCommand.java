@@ -4,12 +4,9 @@ import com.uniovi.sercheduler.dao.Objective;
 import com.uniovi.sercheduler.dao.experiment.ExperimentConfig;
 import com.uniovi.sercheduler.jmetal.operator.ScheduleCrossover;
 import com.uniovi.sercheduler.jmetal.operator.ScheduleMutation;
-import com.uniovi.sercheduler.jmetal.operator.ScheduleReplacement;
-import com.uniovi.sercheduler.jmetal.operator.ScheduleSelection;
 import com.uniovi.sercheduler.jmetal.problem.SchedulePermutationSolution;
 import com.uniovi.sercheduler.jmetal.problem.SchedulingProblem;
 import com.uniovi.sercheduler.localsearch.export.CSVExporter;
-import com.uniovi.sercheduler.localsearch.export.XLSXTableExporter;
 import com.uniovi.sercheduler.memetic.algorithm.components.MemeticTermination;
 import com.uniovi.sercheduler.memetic.algorithm.components.MemeticTerminationByComputingTime;
 import com.uniovi.sercheduler.memetic.observer.MemeticObserver;
@@ -20,28 +17,16 @@ import org.slf4j.LoggerFactory;
 import org.springframework.shell.command.annotation.Command;
 import org.springframework.shell.command.annotation.Option;
 import org.uma.jmetal.algorithm.Algorithm;
-import org.uma.jmetal.component.algorithm.EvolutionaryAlgorithm;
-import org.uma.jmetal.component.algorithm.singleobjective.GeneticAlgorithmBuilder;
-import org.uma.jmetal.component.catalogue.common.evaluation.impl.SequentialEvaluation;
-import org.uma.jmetal.component.catalogue.common.termination.Termination;
-import org.uma.jmetal.component.catalogue.common.termination.impl.TerminationByComputingTime;
 import org.uma.jmetal.lab.experiment.Experiment;
-import org.uma.jmetal.lab.experiment.ExperimentBuilder;
 import org.uma.jmetal.lab.experiment.component.impl.*;
 import org.uma.jmetal.lab.experiment.util.ExperimentAlgorithm;
 import org.uma.jmetal.lab.experiment.util.ExperimentProblem;
 import org.uma.jmetal.operator.crossover.CrossoverOperator;
 import org.uma.jmetal.operator.mutation.MutationOperator;
-import org.uma.jmetal.qualityindicator.impl.*;
-import org.uma.jmetal.qualityindicator.impl.hypervolume.impl.PISAHypervolume;
 
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import static com.uniovi.sercheduler.memetic.command.CommandUtils.*;
 
@@ -63,15 +48,16 @@ public class GeneticCommand {
       @Option(shortNames = 'C') String experimentConfigFile,
       @Option(shortNames = 'E', defaultValue = "-1") long periodicTimeForMakespanEvolution,
       @Option(shortNames = 'N', defaultValue = "experiment") String fileName,
-      @Option(shortNames = 'P', defaultValue = "100") int populationSize) {
+      @Option(shortNames = 'P', defaultValue = "100") int populationSize,
+      @Option(shortNames = 'A', defaultValue = "false") boolean active) {
 
     return executeGenetic(workflowsPath, hostsPath, type, limitTime, seed, experimentPath, experimentConfigFile,
-            periodicTimeForMakespanEvolution, fileName, populationSize);
+            periodicTimeForMakespanEvolution, fileName, populationSize, active);
   }
 
   public static String executeGenetic(String workflowsPath, String hostsPath, String type, Long limitTime, long seed,
                                       String experimentPath, String experimentConfigFile, long periodicTimeForMakespanEvolution,
-                                      String fileName, int populationSize) {
+                                      String fileName, int populationSize, boolean active) {
 
     ExperimentConfig experimentConfig = new ExperimentConfigLoader().readFromFile(new File(experimentConfigFile));
 
@@ -124,7 +110,8 @@ public class GeneticCommand {
         for (var f : fitness) {
 
           var problem =
-                  createSpecificProblem(workflowsPath, hostsPath, type, seed, benchmark, f, i, experimentConfig, objectives);
+                  createSpecificProblem(workflowsPath, hostsPath, type, seed, benchmark, f, i, experimentConfig,
+                          objectives, active);
           schedulingProblemList.add(problem);
 
 
@@ -146,7 +133,7 @@ public class GeneticCommand {
             //AlgoFlag flag = AlgoFlag.MONO;
             //TODO: aquí se examinaba la flag concreta especificada
             algorithm =
-                    createGga(problem, populationSize, offspringPopulationSize, crossover, mutation, termination, random,
+                    createGa(problem, populationSize, offspringPopulationSize, crossover, mutation, termination, random,
                             objectives, observer, fileName);
 
 

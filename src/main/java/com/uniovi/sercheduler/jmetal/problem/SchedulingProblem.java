@@ -95,6 +95,30 @@ public class SchedulingProblem implements PermutationProblem<SchedulePermutation
 
   }
 
+  public SchedulingProblem(
+          String name,
+          File workflowFile,
+          File hostsFile,
+          String referenceSpeed,
+          String fitness,
+          Long seed,
+          List<Objective> objectives,
+          String defaultArbiter,
+          int evaluations,
+          boolean active) {
+    this.name = name;
+    this.workflowLoader = new WorkflowFileLoader();
+    this.hostLoader = new HostFileLoader();
+    this.instanceData = loadData(workflowFile, hostsFile, referenceSpeed);
+    this.evaluationsHistory = new ArrayList<>(evaluations);
+    this.fitnessCalculator = FitnessCalculator.getFitness(fitness, instanceData, evaluationsHistory);
+    this.fitnessCalculator.setActive(active);
+    this.planGenerator = new PlanGenerator(new Random(seed), instanceData);
+    this.objectives = objectives;
+    this.defaultArbiter = defaultArbiter;
+
+  }
+
 
   public SchedulingProblem(
           String name,

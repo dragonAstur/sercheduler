@@ -123,7 +123,8 @@ public class MemeticCommand {
                 for (var f : fitness) {
 
                     var problem =
-                            createSpecificProblem(workflowsPath, hostsPath, type, seed, benchmark, f, i, experimentConfig, objectives);
+                            createSpecificProblem(workflowsPath, hostsPath, type, seed, benchmark, f, i,
+                                    experimentConfig, objectives, false);
                     schedulingProblemList.add(problem);
 
 

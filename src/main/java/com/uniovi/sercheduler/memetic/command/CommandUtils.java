@@ -7,7 +7,6 @@ import com.uniovi.sercheduler.jmetal.operator.ScheduleSelection;
 import com.uniovi.sercheduler.jmetal.problem.SchedulePermutationSolution;
 import com.uniovi.sercheduler.jmetal.problem.SchedulingProblem;
 import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.NeighborLimiterImpl;
-import com.uniovi.sercheduler.localsearch.observer.Observer;
 import com.uniovi.sercheduler.localsearch.operator.*;
 import com.uniovi.sercheduler.memetic.algorithm.EvolutionaryAlgorithm;
 import com.uniovi.sercheduler.memetic.algorithm.GeneticAlgorithmBuilder;
@@ -16,7 +15,6 @@ import com.uniovi.sercheduler.memetic.algorithm.MemeticAlgorithmBuilder;
 import com.uniovi.sercheduler.memetic.algorithm.components.*;
 import com.uniovi.sercheduler.memetic.observer.MemeticObserver;
 
-import org.uma.jmetal.component.catalogue.common.evaluation.impl.SequentialEvaluation;
 import org.uma.jmetal.component.catalogue.common.termination.Termination;
 import org.uma.jmetal.lab.experiment.Experiment;
 import org.uma.jmetal.lab.experiment.ExperimentBuilder;
@@ -201,7 +199,7 @@ public class CommandUtils {
 
     protected static SchedulingProblem createSpecificProblem(String workflowsPath, String hostsPath, String type, Long seed,
                                                              String benchmark, String f, int i, ExperimentConfig experimentConfig,
-                                                             List<Objective> objectives) {
+                                                             List<Objective> objectives, boolean active) {
         return new SchedulingProblem(
                 benchmark + "-hosts-" + i,
                 new File(workflowsPath + benchmark + ".json"),
@@ -211,15 +209,16 @@ public class CommandUtils {
                 seed,
                 objectives,
                 objectives.get(0).objectiveName,
-                0);
+                0,
+                active);
     }
 
-    protected static EvolutionaryAlgorithm<SchedulePermutationSolution> createGga(SchedulingProblem problem,
-                                                                                  int populationSize, int offspringPopulationSize,
-                                                                                  CrossoverOperator<SchedulePermutationSolution> crossover,
-                                                                                  MutationOperator<SchedulePermutationSolution> mutation,
-                                                                                  MemeticTermination termination, Random random,
-                                                                                  List<Objective> objectives, MemeticObserver observer, String fileName) {
+    protected static EvolutionaryAlgorithm<SchedulePermutationSolution> createGa(SchedulingProblem problem,
+                                                                                 int populationSize, int offspringPopulationSize,
+                                                                                 CrossoverOperator<SchedulePermutationSolution> crossover,
+                                                                                 MutationOperator<SchedulePermutationSolution> mutation,
+                                                                                 MemeticTermination termination, Random random,
+                                                                                 List<Objective> objectives, MemeticObserver observer, String fileName) {
         return new GeneticAlgorithmBuilder<>(
                 "GGA",
                 problem,

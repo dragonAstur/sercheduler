@@ -4,12 +4,12 @@ import com.uniovi.sercheduler.dto.InstanceData;
 import com.uniovi.sercheduler.dto.analysis.MultiResult;
 import com.uniovi.sercheduler.jmetal.problem.SchedulePermutationSolution;
 import com.uniovi.sercheduler.service.FitnessInfo;
+import com.uniovi.sercheduler.service.TaskCosts;
 import com.uniovi.sercheduler.service.TaskSchedule;
+import com.uniovi.sercheduler.service.core.SchedulingHelper;
+import com.uniovi.sercheduler.service.support.ScheduleGap;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 /** Implementation for calculating the makespan using DNC model. */
 public class FitnessCalculatorSimple extends FitnessCalculator {
@@ -20,13 +20,11 @@ public class FitnessCalculatorSimple extends FitnessCalculator {
   public FitnessCalculatorSimple(InstanceData instanceData, ArrayList<MultiResult> evaluationsHistory) {
     super(instanceData);
     this.evaluationsHistory = evaluationsHistory;
-
   }
 
   public FitnessCalculatorSimple(InstanceData instanceData) {
     super(instanceData);
     this.evaluationsHistory = new ArrayList<>();
-
   }
 
   /**
@@ -42,17 +40,41 @@ public class FitnessCalculatorSimple extends FitnessCalculator {
     double makespan = 0D;
     double energyActive = 0D;
 
-    var available = new HashMap<String, Double>(instanceData.hosts().size());
+    var availableSemiactive = isActive() ? null : new HashMap<String, Double>(instanceData.hosts().size());
+    var availableActive = isActive() ? new HashMap<String, List<ScheduleGap>>(instanceData.hosts().size()) : null;
     var schedule = new HashMap<String, TaskSchedule>(instanceData.workflow().size());
 
     for (var schedulePair : plan) {
       var taskName = schedulePair.task().getName();
       var hostName = schedulePair.host().getName();
 
-      var taskCosts =
-          calculateEftSemiActive(schedulePair.task(), schedulePair.host(), schedule, available);
+      TaskCosts taskCosts;
 
-      available.put(hostName, taskCosts.eft());
+      if(isActive()){
+
+        taskCosts = SchedulingHelper.calculateEftActive2(
+                schedulePair.task(),
+                schedulePair.host(),
+                schedule,
+                availableActive,
+                computationMatrix,
+                networkMatrix
+        );
+
+        // Update available gaps after inserting the task
+        SchedulingHelper.updateAvailableGaps(
+                availableActive,
+                hostName,
+                taskCosts.ast(),
+                taskCosts.eft()
+        );
+
+      } else {
+        taskCosts =
+                calculateEftSemiActive(schedulePair.task(), schedulePair.host(), schedule, availableSemiactive);
+
+        availableSemiactive.put(hostName, taskCosts.eft());
+      }
 
       schedule.put(
           taskName,

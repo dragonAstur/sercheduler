@@ -272,6 +272,143 @@ public class SchedulingHelper {
   }
 
   /**
+   * Calculates the EFT of a given task using insertion-based scheduling.
+   *
+   * @param task Task to execute.
+   * @param host Where does the task run.
+   * @param schedule The current schedule.
+   * @param available Available gaps on each host.
+   * @param computationMatrix Computation times.
+   * @param networkMatrix Network communication times.
+   * @return Information about the scheduled task.
+   */
+  public static TaskCosts calculateEftActive2(
+          Task task,
+          Host host,
+          Map<String, TaskSchedule> schedule,
+          Map<String, List<ScheduleGap>> available,
+          Map<String, Map<String, Double>> computationMatrix,
+          Map<String, Map<String, Long>> networkMatrix) {
+
+    var parentsInfo = findTaskCommunications(
+            task, host, schedule, networkMatrix
+    );
+
+    var taskCommunications = parentsInfo.taskCommunications();
+
+    double diskReadStaging =
+            networkMatrix.get(task.getName()).get(task.getName())
+                    / host.getDiskSpeed().doubleValue();
+
+    double diskWrite =
+            task.getOutput().getSizeInBits()
+                    / host.getDiskSpeed().doubleValue();
+
+    // Total execution time of the task
+    double taskTime =
+            diskReadStaging
+                    + diskWrite
+                    + computationMatrix.get(task.getName()).get(host.getName())
+                    + taskCommunications;
+
+    // Earliest start time considering dependencies
+    double maxEst = parentsInfo.maxEst();
+
+    // Get available gaps on the selected host
+    var availableHostGaps = available.getOrDefault(
+            host.getName(),
+            List.of(new ScheduleGap(0D, Double.MAX_VALUE))
+    );
+
+    Double ast = null;
+
+    // Find the earliest feasible insertion point
+    for (ScheduleGap gap : availableHostGaps) {
+
+      double candidateAst = Math.max(gap.start(), maxEst);
+      double candidateEft = candidateAst + taskTime;
+
+      if (candidateEft <= gap.end()) {
+
+        if (ast == null || candidateAst < ast) {
+          ast = candidateAst;
+        }
+      }
+    }
+
+    // If no gap is suitable, schedule after the last task
+    if (ast == null) {
+
+      double lastScheduledEft = schedule.values().stream()
+              .filter(ts -> ts.host().getName().equals(host.getName()))
+              .mapToDouble(TaskSchedule::eft)
+              .max()
+              .orElse(0D);
+
+      ast = Math.max(maxEst, lastScheduledEft);
+    }
+
+    double eft = ast + taskTime;
+
+    return new TaskCosts(
+            diskReadStaging,
+            diskWrite,
+            eft,
+            taskCommunications,
+            ast
+    );
+  }
+
+
+  public static void updateAvailableGaps(
+          Map<String, List<ScheduleGap>> available,
+          String hostName,
+          double ast,
+          double eft
+  ) {
+
+    var gaps = available.computeIfAbsent(
+            hostName,
+            k -> new ArrayList<>(
+                    List.of(new ScheduleGap(0D, Double.MAX_VALUE))
+            )
+    );
+
+    var updatedGaps = new ArrayList<ScheduleGap>();
+
+    for (ScheduleGap gap : gaps) {
+
+      // The task does not overlap this gap
+      if (eft <= gap.start() || ast >= gap.end()) {
+        updatedGaps.add(gap);
+        continue;
+      }
+
+      // Gap before the inserted task
+      if (ast > gap.start()) {
+        updatedGaps.add(
+                new ScheduleGap(gap.start(), ast)
+        );
+      }
+
+      // Gap after the inserted task
+      if (eft < gap.end()) {
+        updatedGaps.add(
+                new ScheduleGap(eft, gap.end())
+        );
+      }
+    }
+
+    // Keep gaps ordered by start time
+    updatedGaps.sort(
+            Comparator.comparingDouble(ScheduleGap::start)
+    );
+
+    available.put(hostName, updatedGaps);
+  }
+
+
+  /**
    * Find the time it takes to transfer all information between the task and it's parents.
    *
    * @param task Task to check.

@@ -28,6 +28,8 @@ public abstract class FitnessCalculator {
   Double referenceSpeedRead;
   Double referenceSpeedWrite;
 
+  private boolean active = false;
+
   /**
    * Full constructor.
    *
@@ -285,5 +287,13 @@ public abstract class FitnessCalculator {
                               return Map.entry(parent.getName(), bitsTransferred);
                             })
                     .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
+  }
+
+  public void setActive(boolean active) {
+    this.active = active;
+  }
+
+  public boolean isActive(){
+    return this.active;
   }
 }
