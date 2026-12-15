@@ -68,7 +68,7 @@ public class GeneticCommand {
 
     fileName = CommandUtils.createFileName(fileName, "GA", limitTime, periodicTimeForMakespanEvolution,
             experimentConfig, operatorConfig, strategyName, "none", id, populationSize, 0,
-            false);
+            false, active);
 
     var benchmarks = experimentConfig.workflows();
 

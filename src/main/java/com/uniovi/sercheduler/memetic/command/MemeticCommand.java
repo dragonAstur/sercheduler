@@ -56,18 +56,19 @@ public class MemeticCommand {
             @Option(shortNames = 'A', defaultValue = "e") String lsaApplierName,
             @Option(shortNames = 'P', defaultValue = "100") int populationSize,
             @Option(shortNames = 'V', defaultValue = "-1") int neighborsLimit,
-            @Option(defaultValue = "false") boolean taguchi
+            @Option(defaultValue = "false") boolean taguchi,
+            @Option(shortNames = 'A', defaultValue = "false") boolean active
     ) {
 
         return executeMemetic(workflowsPath, hostsPath, type, limitTime, seed, experimentPath, experimentConfigFile,
                 periodicTimeForMakespanEvolution, fileName, operatorConfig, lsaIterationsLimit, lsaApplierName,
-                populationSize, neighborsLimit, taguchi);
+                populationSize, neighborsLimit, taguchi, active);
     }
 
     public static String executeMemetic(String workflowsPath, String hostsPath, String type, Long limitTime, Long seed,
                                         String experimentPath, String experimentConfigFile, long periodicTimeForMakespanEvolution,
                                         String fileName, String operatorConfig, int lsaIterationsLimit, String lsaApplierName,
-                                        int populationSize, int neighborsLimit, boolean isTaguchi) {
+                                        int populationSize, int neighborsLimit, boolean isTaguchi, boolean active) {
 
         ExperimentConfig experimentConfig = new ExperimentConfigLoader().readFromFile(new File(experimentConfigFile));
 
@@ -79,7 +80,7 @@ public class MemeticCommand {
 
         fileName = CommandUtils.createFileName(fileName, memeticAlgorithmName, limitTime, periodicTimeForMakespanEvolution,
                 experimentConfig, operatorConfig, strategyName, String.valueOf(lsaIterationsLimit), id, populationSize,
-                neighborsLimit, isTaguchi);
+                neighborsLimit, isTaguchi, active);
 
         var benchmarks = experimentConfig.workflows();
 

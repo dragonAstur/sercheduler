@@ -462,7 +462,7 @@ public class CommandUtils {
     public static String createFileName(String originalFileName, String algorithmName, Long limitTime, long periodicTimeForMakespanEvolution,
                                         ExperimentConfig experimentConfig, String operatorConfig, String strategy,
                                         String lsaIterationsLimit, int id, int populationSize, int neighborsLimit,
-                                        boolean isTaguchi){
+                                        boolean isTaguchi, boolean isActive){
 
         if(!originalFileName.equals(CommandUtils.DEFAULT_FILE_NAME))
             return originalFileName;
@@ -475,7 +475,11 @@ public class CommandUtils {
                 + "it_" + neighborsLimit + "neighbors_" + experimentConfig.workflows().get(0) + "_" + populationSize
                 + "pop_" + date + "_" + time + "_" + id;
 
-        return isTaguchi? "taguchi_" + fileName : fileName;
+        fileName = isTaguchi ? "taguchi_" + fileName : fileName;
+
+        fileName = isActive ? fileName + "_act" : fileName;
+
+        return fileName;
     }
 
     public static Random generateRandom(Long seed){
