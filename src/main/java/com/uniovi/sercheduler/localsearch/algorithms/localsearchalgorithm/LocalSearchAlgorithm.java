@@ -5,7 +5,7 @@ import com.uniovi.sercheduler.jmetal.problem.SchedulingProblem;
 import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.*;
 import com.uniovi.sercheduler.localsearch.algorithms.multistartcomponents.AllOperatorSelector;
 import com.uniovi.sercheduler.localsearch.algorithms.multistartcomponents.OperatorSelector;
-import com.uniovi.sercheduler.localsearch.evaluator.LocalsearchEvaluator;
+import com.uniovi.sercheduler.localsearch.evaluator.SemiactiveLocalsearchEvaluator;
 import com.uniovi.sercheduler.localsearch.observer.Observer;
 import com.uniovi.sercheduler.localsearch.operator.GeneratedNeighbor;
 import com.uniovi.sercheduler.localsearch.operator.NeighborhoodOperatorGlobal;
@@ -131,7 +131,7 @@ public class LocalSearchAlgorithm {
     ) {
         FitnessCalculator fitnessCalculator = fitnessCalculatorGenerator.createFitnessCalculator();
         SchedulePermutationSolution actualSolution = initialSolutionGenerator.createInitialSolution(fitnessCalculator);
-        LocalsearchEvaluator evaluator = localSearchEvaluatorGenerator.createLocalSearchEvaluator(fitnessCalculator);
+        SemiactiveLocalsearchEvaluator evaluator = localSearchEvaluatorGenerator.createLocalSearchEvaluator(fitnessCalculator);
 
         List<GeneratedNeighbor> neighbors;
         SchedulePermutationSolution bestNeighbor;
@@ -179,7 +179,7 @@ public class LocalSearchAlgorithm {
 
         FitnessCalculator fitnessCalculator = fitnessCalculatorGenerator.createFitnessCalculator();
         SchedulePermutationSolution actualSolution = initialSolutionGenerator.createInitialSolution(fitnessCalculator);
-        LocalsearchEvaluator evaluator = localSearchEvaluatorGenerator.createLocalSearchEvaluator(fitnessCalculator);
+        SemiactiveLocalsearchEvaluator evaluator = localSearchEvaluatorGenerator.createLocalSearchEvaluator(fitnessCalculator);
 
         Stream<GeneratedNeighbor> neighbors;
         Optional<GeneratedNeighbor> maybeBetterNeighbor;

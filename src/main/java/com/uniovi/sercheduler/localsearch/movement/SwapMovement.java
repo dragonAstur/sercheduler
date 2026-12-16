@@ -1,8 +1,5 @@
 package com.uniovi.sercheduler.localsearch.movement;
 
-import com.uniovi.sercheduler.jmetal.problem.SchedulePermutationSolution;
-import com.uniovi.sercheduler.localsearch.evaluator.LocalsearchEvaluator;
-
 public class SwapMovement implements Movement{
 
     private int firstPosition;

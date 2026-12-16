@@ -14,17 +14,17 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-public class LocalsearchEvaluator {
+public class SemiactiveLocalsearchEvaluator implements IncrementalEvaluator<SemiactivePreparedEvaluation> {
 
-    private Map<String, Map<String, Double>> computationMatrix;
-    private Map<String, Map<String, Long>> networkMatrix;
+    private final Map<String, Map<String, Double>> computationMatrix;
+    private final Map<String, Map<String, Long>> networkMatrix;
 
-    private InstanceData instanceData;
+    private final InstanceData instanceData;
 
     private final Map<String, Double> availableBuffer;
     private final Map<String, TaskSchedule> scheduleBuffer;
 
-    public LocalsearchEvaluator(Map<String, Map<String, Double>> computationMatrix, Map<String, Map<String, Long>> networkMatrix, InstanceData instanceData) {
+    public SemiactiveLocalsearchEvaluator(Map<String, Map<String, Double>> computationMatrix, Map<String, Map<String, Long>> networkMatrix, InstanceData instanceData) {
         this.computationMatrix = Map.copyOf(computationMatrix);
         this.networkMatrix = Map.copyOf(networkMatrix);
         this.instanceData = instanceData;
@@ -36,17 +36,32 @@ public class LocalsearchEvaluator {
                 new HashMap<>(instanceData.workflow().size());
     }
 
-    public void evaluate(SchedulePermutationSolution originalSolution, SchedulePermutationSolution generatedSolution, Movement movement){
+    // ------------------------------------------------------------------
+    // API de IncrementalEvaluator
+    // ------------------------------------------------------------------
 
-        if(originalSolution.getFitnessInfo() == null)
+    @Override
+    public SemiactivePreparedEvaluation prepare(SchedulePermutationSolution originalSolution) {
+        if (originalSolution.getFitnessInfo() == null)
             throw new IllegalArgumentException("The solution must have been evaluated first.");
+        return new SemiactivePreparedEvaluation(obtainOriginalSchedule(originalSolution), instanceData);
+    }
 
-        Map<String, TaskSchedule> originalSchedule = obtainOriginalSchedule(originalSolution);
+    @Override
+    public void evaluate(SemiactivePreparedEvaluation prepared,
+                         SchedulePermutationSolution generatedSolution, Movement movement) {
 
-        if(movement.changedHostPositions().length != 0)
-            updateOriginalScheduleDurations(originalSchedule, originalSchedule, generatedSolution.getPlan(), movement.changedHostPositions());
+        List<PlanPair> plan = generatedSolution.getPlan();
 
-        FitnessInfo newFitnessInfo = computeNewFitnessInfo(originalSchedule, generatedSolution.getPlan(), movement.getFirstChangePosition());
+        // El schedule original es compartido entre todos los vecinos: no se modifica,
+        // todos los cambios van a 'overrides'.
+        prepared.overrides.clear();
+        int[] changedHostPositions = movement.changedHostPositions();
+        if (changedHostPositions.length != 0)
+            updateOriginalScheduleDurations(prepared.originalSchedule, prepared.overrides, plan, changedHostPositions);
+
+        FitnessInfo newFitnessInfo = computeNewFitnessInfo(
+                prepared.originalSchedule, prepared.overrides, plan, movement.getFirstChangePosition());
 
         generatedSolution.setFitnessInfo(
                 newFitnessInfo
@@ -57,58 +72,8 @@ public class LocalsearchEvaluator {
         generatedSolution.objectives()[1] = newFitnessInfo.fitness().get("energy");
     }
 
-
-//    public double computeMakespanEnhancement(SchedulePermutationSolution originalSolution, SchedulePermutationSolution generatedSolution, Movement movement){
-//
-//        if(originalSolution.getFitnessInfo() == null)
-//            throw new IllegalArgumentException("The solution must have been evaluated first.");
-//
-//        Map<String, TaskSchedule> originalSchedule = obtainOriginalSchedule(originalSolution);
-//
-//        if(movement.changedHostPositions().length != 0)
-//            updateOriginalScheduleDurations(originalSchedule, generatedSolution.getPlan(), movement.changedHostPositions());
-//
-//        return originalSolution.getFitnessInfo().fitness().get("makespan")
-//                - computeNewFitnessInfo(originalSchedule, generatedSolution.getPlan(), movement.getFirstChangePosition()).fitness().get("makespan");
-//    }
-
-    public double computeMakespanEnhancement(
-            SchedulePermutationSolution originalSolution,
-            SchedulePermutationSolution generatedSolution,
-            Movement movement) {
-
-        if (originalSolution.getFitnessInfo() == null)
-            throw new IllegalArgumentException(
-                    "The solution must have been evaluated first.");
-
-        Map<String, TaskSchedule> originalSchedule =
-                obtainOriginalSchedule(originalSolution);
-
-        if (movement.changedHostPositions().length != 0)
-            updateOriginalScheduleDurations(
-                    originalSchedule, originalSchedule,
-                    generatedSolution.getPlan(),
-                    movement.changedHostPositions());
-
-        double newMakespan =
-                computeNewMakespan(
-                        originalSchedule,
-                        generatedSolution.getPlan(),
-                        movement.getFirstChangePosition());
-
-        return originalSolution.getFitnessInfo()
-                .fitness()
-                .get("makespan")
-                - newMakespan;
-    }
-
-    public PreparedEvaluation prepare(SchedulePermutationSolution originalSolution) {
-        if (originalSolution.getFitnessInfo() == null)
-            throw new IllegalArgumentException("The solution must have been evaluated first.");
-        return new PreparedEvaluation(obtainOriginalSchedule(originalSolution), instanceData);
-    }
-
-    public double computeMakespan(PreparedEvaluation prepared, List<PlanPair> plan, Movement movement) {
+    @Override
+    public double computeMakespan(SemiactivePreparedEvaluation prepared, List<PlanPair> plan, Movement movement) {
         prepared.overrides.clear();
         int[] changedHostPositions = movement.changedHostPositions();
         if (changedHostPositions.length != 0)
@@ -145,24 +110,33 @@ public class LocalsearchEvaluator {
         return makespan;
     }
 
-    public static final class PreparedEvaluation {
-        private final Map<String, TaskSchedule> originalSchedule;
-        private final Map<String, TaskSchedule> overrides = new HashMap<>();
-        private final Map<String, Integer> taskIndexes = new HashMap<>();
-        private final Map<String, Integer> hostIndexes = new HashMap<>();
-        private final double[] taskEndTimes;
-        private final double[] hostAvailable;
+    // ------------------------------------------------------------------
+    // Versiones de tres argumentos: delegan en las que usan 'prepared'.
+    // Se pueden borrar cuando IncrementalEvaluator las ofrezca como default.
+    // ------------------------------------------------------------------
 
-        private PreparedEvaluation(Map<String, TaskSchedule> originalSchedule, InstanceData instanceData) {
-            this.originalSchedule = originalSchedule;
-            for (String task : instanceData.workflow().keySet())
-                taskIndexes.put(task, taskIndexes.size());
-            for (String host : instanceData.hosts().keySet())
-                hostIndexes.put(host, hostIndexes.size());
-            taskEndTimes = new double[taskIndexes.size()];
-            hostAvailable = new double[hostIndexes.size()];
-        }
+    @Override
+    public void evaluate(SchedulePermutationSolution originalSolution, SchedulePermutationSolution generatedSolution, Movement movement) {
+        evaluate(prepare(originalSolution), generatedSolution, movement);
     }
+
+    @Override
+    public double computeMakespanEnhancement(
+            SchedulePermutationSolution originalSolution,
+            SchedulePermutationSolution generatedSolution,
+            Movement movement) {
+
+        SemiactivePreparedEvaluation prepared = prepare(originalSolution);
+
+        return originalSolution.getFitnessInfo()
+                .fitness()
+                .get("makespan")
+                - computeMakespan(prepared, generatedSolution.getPlan(), movement);
+    }
+
+    // ------------------------------------------------------------------
+    // Internos
+    // ------------------------------------------------------------------
 
     private static TaskSchedule originalTaskSchedule(Map<String, TaskSchedule> originalSchedule,
                                                      Map<String, TaskSchedule> overrides, String taskName) {
@@ -185,7 +159,7 @@ public class LocalsearchEvaluator {
             TaskSchedule originalTaskSchedule = originalTaskSchedule(originalSchedule, overrides, task.getName());
 
             overrides.put(task.getName(),
-                new TaskSchedule(originalTaskSchedule.task(), originalTaskSchedule.ast(), newEft, originalTaskSchedule.host()));
+                    new TaskSchedule(originalTaskSchedule.task(), originalTaskSchedule.ast(), newEft, originalTaskSchedule.host()));
 
             //Updating children communications with this task
             for(int childPos : NeighborUtils.getChildrenPositions(plan, taskPos)){
@@ -200,13 +174,6 @@ public class LocalsearchEvaluator {
                 double newCommunicationTime = computeCommunicationTime(plan.get(childPos).task(), plan.get(childPos).host(),
                         plan.get(taskPos).task(), plan.get(taskPos).host());
 
-
-                //----------------------- Changed lines -----------------------
-//                double newChildDuration = computeDurationOfATask(plan, childPos, NeighborUtils.getParentsPositions(plan, childPos)) - oldCommunicationTime + newCommunicationTime;
-//
-//                double newChildEft = originalChildTaskSchedule.ast() + newChildDuration;
-
-                //------------------------ Changed lines ---------------------
 
                 double newChildEft = originalChildTaskSchedule.eft() - oldCommunicationTime + newCommunicationTime;
 
@@ -235,7 +202,9 @@ public class LocalsearchEvaluator {
                 ));
     }
 
-    private FitnessInfo computeNewFitnessInfo(Map<String, TaskSchedule> originalSchedule, List<PlanPair> newPlan, int firstChangePosition){
+    private FitnessInfo computeNewFitnessInfo(Map<String, TaskSchedule> originalSchedule,
+                                              Map<String, TaskSchedule> overrides,
+                                              List<PlanPair> newPlan, int firstChangePosition){
 
         double newMakespan = 0D;
 
@@ -250,9 +219,12 @@ public class LocalsearchEvaluator {
             Task t = newPlan.get(i).task();
             Host h = newPlan.get(i).host();
 
-            double duration = originalSchedule.get(t.getName()).eft() - originalSchedule.get(t.getName()).ast();
+            // Tiene en cuenta las duraciones actualizadas por el movimiento (overrides)
+            TaskSchedule original = originalTaskSchedule(originalSchedule, overrides, t.getName());
 
             if(i >= firstChangePosition){
+
+                double duration = original.eft() - original.ast();
 
                 double readyHost = available.getOrDefault(h.getName(), 0D);
                 double parentsMaxEft = computeParentsMaxEft(newSchedule, t);
@@ -266,13 +238,10 @@ public class LocalsearchEvaluator {
                 newMakespan = Math.max(newMakespan, newEft);
 
             } else {
-                double originalEft = originalSchedule.get(t.getName()).eft();
-                double originalAst = originalSchedule.get(t.getName()).ast();
+                available.put(h.getName(), original.eft());
+                newSchedule.put(t.getName(), new TaskSchedule(t, original.ast(), original.eft(), h));
 
-                available.put(h.getName(), originalEft);
-                newSchedule.put(t.getName(), new TaskSchedule(t, originalAst, originalEft, h));
-
-                newMakespan = Math.max(newMakespan, originalEft);
+                newMakespan = Math.max(newMakespan, original.eft());
             }
 
         }
@@ -319,7 +288,7 @@ public class LocalsearchEvaluator {
         return diskReadStagingTime + taskCommunicationsTime + computationTime + diskWriteTime;
     }
 
-    public double computeParentsCommunicationsDuration(List<PlanPair> plan, int position, int[] parentsPositions){
+    private double computeParentsCommunicationsDuration(List<PlanPair> plan, int position, int[] parentsPositions){
 
         double parentsCommunicationsDuration = 0D;
 
@@ -334,7 +303,7 @@ public class LocalsearchEvaluator {
         return parentsCommunicationsDuration;
     }
 
-    public Long findHostSpeed(Host host, Host parentHost) {
+    private Long findHostSpeed(Host host, Host parentHost) {
 
         if (host.getName().equals(parentHost.getName())) {
             return host.getDiskSpeed();
@@ -343,72 +312,5 @@ public class LocalsearchEvaluator {
         var bandwidth = Math.min(host.getNetworkSpeed(), parentHost.getNetworkSpeed());
 
         return Math.min(bandwidth, parentHost.getDiskSpeed());
-    }
-
-    private double computeNewMakespan(
-            Map<String, TaskSchedule> originalSchedule,
-            List<PlanPair> newPlan,
-            int firstChangePosition) {
-
-        double newMakespan = 0D;
-
-        Map<String, Double> available =
-                new HashMap<>(instanceData.hosts().size());
-
-        Map<String, TaskSchedule> newSchedule =
-                new HashMap<>(instanceData.workflow().size());
-
-        for (int i = 0; i < newPlan.size(); i++) {
-
-            Task t = newPlan.get(i).task();
-            Host h = newPlan.get(i).host();
-
-            double duration =
-                    originalSchedule.get(t.getName()).eft()
-                            - originalSchedule.get(t.getName()).ast();
-
-            if (i >= firstChangePosition) {
-
-                double readyHost =
-                        available.getOrDefault(h.getName(), 0D);
-
-                double parentsMaxEft =
-                        computeParentsMaxEft(newSchedule, t);
-
-                double newAst =
-                        Math.max(readyHost, parentsMaxEft);
-
-                double newEft =
-                        newAst + duration;
-
-                available.put(h.getName(), newEft);
-
-                newSchedule.put(
-                        t.getName(),
-                        new TaskSchedule(t, newAst, newEft, h));
-
-                newMakespan =
-                        Math.max(newMakespan, newEft);
-
-            } else {
-
-                double originalEft =
-                        originalSchedule.get(t.getName()).eft();
-
-                double originalAst =
-                        originalSchedule.get(t.getName()).ast();
-
-                available.put(h.getName(), originalEft);
-
-                newSchedule.put(
-                        t.getName(),
-                        new TaskSchedule(t, originalAst, originalEft, h));
-
-                newMakespan =
-                        Math.max(newMakespan, originalEft);
-            }
-        }
-
-        return newMakespan;
     }
 }

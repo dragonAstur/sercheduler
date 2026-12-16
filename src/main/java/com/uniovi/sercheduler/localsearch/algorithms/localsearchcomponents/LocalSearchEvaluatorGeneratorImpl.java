@@ -1,7 +1,7 @@
 package com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents;
 
 import com.uniovi.sercheduler.jmetal.problem.SchedulingProblem;
-import com.uniovi.sercheduler.localsearch.evaluator.LocalsearchEvaluator;
+import com.uniovi.sercheduler.localsearch.evaluator.SemiactiveLocalsearchEvaluator;
 import com.uniovi.sercheduler.service.calculator.FitnessCalculator;
 
 public class LocalSearchEvaluatorGeneratorImpl implements LocalSearchEvaluatorGenerator {
@@ -12,9 +12,9 @@ public class LocalSearchEvaluatorGeneratorImpl implements LocalSearchEvaluatorGe
         this.problem = problem;
     }
 
-    public LocalsearchEvaluator createLocalSearchEvaluator(FitnessCalculator fitnessCalculator){
+    public SemiactiveLocalsearchEvaluator createLocalSearchEvaluator(FitnessCalculator fitnessCalculator){
 
-        return new LocalsearchEvaluator(fitnessCalculator.getComputationMatrix(), fitnessCalculator.getNetworkMatrix(), problem.getInstanceData());
+        return new SemiactiveLocalsearchEvaluator(fitnessCalculator.getComputationMatrix(), fitnessCalculator.getNetworkMatrix(), problem.getInstanceData());
     }
 
 }

@@ -1,7 +1,7 @@
 package com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents;
 
 import com.uniovi.sercheduler.jmetal.problem.SchedulePermutationSolution;
-import com.uniovi.sercheduler.localsearch.evaluator.LocalsearchEvaluator;
+import com.uniovi.sercheduler.localsearch.evaluator.SemiactiveLocalsearchEvaluator;
 import com.uniovi.sercheduler.localsearch.observer.Observer;
 import com.uniovi.sercheduler.localsearch.operator.*;
 import com.uniovi.sercheduler.service.PlanPair;
@@ -23,7 +23,7 @@ public class NeighborGeneratorAndSelectorImpl implements NeighborGeneratorAndSel
     public SchedulePermutationSolution generateAndSelectNeighbors(List<NeighborhoodOperatorGlobal> neighborhoodOperatorList,
                                                                   SchedulePermutationSolution actualSolution,
                                                                   TerminationCriterion terminationCriterion,
-                                                                  LocalsearchEvaluator evaluator,
+                                                                  SemiactiveLocalsearchEvaluator evaluator,
                                                                   Observer observer){
 
         List<SchedulePermutationSolution> generatedSolutions = new ArrayList<>();
@@ -50,7 +50,7 @@ public class NeighborGeneratorAndSelectorImpl implements NeighborGeneratorAndSel
     private SchedulePermutationSolution generateAndSelectNeighborsSingleOperator(SchedulePermutationSolution actualSolution,
                                                                                  NeighborhoodOperatorGlobal globalOperator,
                                                                                  TerminationCriterion terminationCriterion,
-                                                                                 LocalsearchEvaluator evaluator,
+                                                                                 SemiactiveLocalsearchEvaluator evaluator,
                                                                                  Observer observer){
 
         List<PlanPair> plan = List.copyOf(actualSolution.getPlan());

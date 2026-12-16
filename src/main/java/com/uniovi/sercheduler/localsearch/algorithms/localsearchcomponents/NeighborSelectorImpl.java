@@ -1,13 +1,14 @@
 package com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents;
 
 import com.uniovi.sercheduler.jmetal.problem.SchedulePermutationSolution;
-import com.uniovi.sercheduler.localsearch.evaluator.LocalsearchEvaluator;
+import com.uniovi.sercheduler.localsearch.evaluator.IncrementalEvaluator;
+import com.uniovi.sercheduler.localsearch.evaluator.SemiactiveLocalsearchEvaluator;
+import com.uniovi.sercheduler.localsearch.evaluator.SemiactivePreparedEvaluation;
 import com.uniovi.sercheduler.localsearch.observer.Observer;
 import com.uniovi.sercheduler.localsearch.operator.GeneratedNeighbor;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 public class NeighborSelectorImpl implements NeighborSelector {
@@ -17,15 +18,16 @@ public class NeighborSelectorImpl implements NeighborSelector {
     private double betterNeighborsImprovingRatioSum = 0.0;
     private int numberOfGeneratedNeighbors = 0;
 
-    public Optional<GeneratedNeighbor> selectBestNeighborLazy(SchedulePermutationSolution actualSolution,
-                                                              Stream<GeneratedNeighbor> neighbors, LocalsearchEvaluator evaluator,
+    public <P> Optional<GeneratedNeighbor> selectBestNeighborLazy(SchedulePermutationSolution actualSolution,
+                                                              Stream<GeneratedNeighbor> neighbors, IncrementalEvaluator<P> evaluator,
                                                               AcceptanceCriterion acceptanceCriterion,
                                                               TerminationCriterion terminationCriterion, Observer observer) {
         // Custom criteria or evaluators may depend on the complete evaluated solution.
         AcceptanceCriterionImpl makespanCriterion = acceptanceCriterion.getClass() == AcceptanceCriterionImpl.class
-                && evaluator.getClass() == LocalsearchEvaluator.class
                 ? (AcceptanceCriterionImpl) acceptanceCriterion : null;
-        LocalsearchEvaluator.PreparedEvaluation prepared = makespanCriterion == null ? null : evaluator.prepare(actualSolution);
+
+        P prepared = evaluator.prepare(actualSolution);
+
         return neighbors
                 .takeWhile(neighbor -> !terminationCriterion.hasTimeExceeded())
                 .filter(neighbor -> {
@@ -68,7 +70,7 @@ public class NeighborSelectorImpl implements NeighborSelector {
     public SchedulePermutationSolution selectBestNeighborGlobalAndUpdateObserver(SchedulePermutationSolution originalSolution,
                                                                                  SchedulePermutationSolution bestSolutionKnown,
                                                                 List<GeneratedNeighbor> neighborsList,
-                                                                LocalsearchEvaluator evaluator,
+                                                                SemiactiveLocalsearchEvaluator evaluator,
                                                                 TerminationCriterion terminationCriterion,
                                                                 Observer observer){
 
@@ -83,7 +85,7 @@ public class NeighborSelectorImpl implements NeighborSelector {
     public SchedulePermutationSolution selectBestNeighborGlobal(SchedulePermutationSolution originalSolution,
                                                                 SchedulePermutationSolution bestSolutionKnown,
                                                                 List<GeneratedNeighbor> neighborsList,
-                                                                LocalsearchEvaluator evaluator,
+                                                                SemiactiveLocalsearchEvaluator evaluator,
                                                                 TerminationCriterion terminationCriterion,
                                                                 Observer observer){
 

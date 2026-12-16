@@ -6,7 +6,7 @@ import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.Accep
 import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.AcceptanceCriterionImpl;
 import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.NeighborSelectorImpl;
 import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.TerminationCriterion;
-import com.uniovi.sercheduler.localsearch.evaluator.LocalsearchEvaluator;
+import com.uniovi.sercheduler.localsearch.evaluator.SemiactiveLocalsearchEvaluator;
 import com.uniovi.sercheduler.localsearch.movement.Movement;
 import com.uniovi.sercheduler.localsearch.observer.Observer;
 import com.uniovi.sercheduler.localsearch.operator.*;
@@ -36,7 +36,7 @@ public class LocalsearchEvaluatorTest {
     void preparedMakespanMatchesFullEvaluationForAllMovements() {
         InstanceData data = loadNeighborhoodOperatorsTest();
         FitnessCalculator calculator = new FitnessCalculatorSimple(data);
-        LocalsearchEvaluator evaluator = new LocalsearchEvaluator(
+        SemiactiveLocalsearchEvaluator evaluator = new SemiactiveLocalsearchEvaluator(
                 calculator.getComputationMatrix(), calculator.getNetworkMatrix(), data);
         List<NeighborhoodOperatorLazy> operators = List.of(
                 new NeighborhoodChangeHostLazy(data), new NeighborhoodInsertionLazy(),
@@ -65,7 +65,7 @@ public class LocalsearchEvaluatorTest {
     void lazySelectionOnlyMaterializesAcceptedNeighborAndSupportsCustomCriteria() {
         InstanceData data = loadNeighborhoodOperatorsTest();
         FitnessCalculator calculator = new FitnessCalculatorSimple(data);
-        LocalsearchEvaluator evaluator = new LocalsearchEvaluator(
+        SemiactiveLocalsearchEvaluator evaluator = new SemiactiveLocalsearchEvaluator(
                 calculator.getComputationMatrix(), calculator.getNetworkMatrix(), data);
         List<PlanPair> plan = new PlanGenerator(new Random(5), data).generatePlan();
         SchedulePermutationSolution original = new SchedulePermutationSolution(plan.size(), 2, null, plan, "makespan");
@@ -109,7 +109,7 @@ public class LocalsearchEvaluatorTest {
                 mock(TerminationCriterion.class), mock(Observer.class)).orElseThrow());
 
         rejected.generatedSolution().setFitnessInfo(null);
-        LocalsearchEvaluator customEvaluator = new LocalsearchEvaluator(
+        SemiactiveLocalsearchEvaluator customEvaluator = new SemiactiveLocalsearchEvaluator(
                 calculator.getComputationMatrix(), calculator.getNetworkMatrix(), data) {
             @Override
             public void evaluate(SchedulePermutationSolution source, SchedulePermutationSolution candidate,
@@ -173,7 +173,7 @@ public class LocalsearchEvaluatorTest {
 
         List<GeneratedNeighbor> generatedNeighbors = new NeighborhoodSwapPositional().execute(originalSolution, 5);
 
-        LocalsearchEvaluator localsearchEvaluator = new LocalsearchEvaluator(computationMatrix, networkMatrix, instanceData);
+        SemiactiveLocalsearchEvaluator semiactiveLocalsearchEvaluator = new SemiactiveLocalsearchEvaluator(computationMatrix, networkMatrix, instanceData);
 
         //Asserts
 
@@ -183,7 +183,7 @@ public class LocalsearchEvaluatorTest {
 
             double generatedSolutionMakespan = fitnessCalculator.calculateFitness(gn.generatedSolution()).fitness().get("makespan");
 
-            double makespanDifference = localsearchEvaluator.computeMakespanEnhancement(originalSolution, gn.generatedSolution(), gn.movement());
+            double makespanDifference = semiactiveLocalsearchEvaluator.computeMakespanEnhancement(originalSolution, gn.generatedSolution(), gn.movement());
 
 
             //System.out.println("\n\nNEW GENERATED NEIGHBOR\n\tOriginal solution makespan: " + originalSolutionMakespan + "\n\tActual solution makespan: " + generatedSolutionMakespan + "\n\tDifference: " + makespanDifference + "\n\t\n\n");
@@ -237,7 +237,7 @@ public class LocalsearchEvaluatorTest {
 
         List<GeneratedNeighbor> generatedNeighbors = new NeighborhoodInsertionPositional().execute(originalSolution, 5);
 
-        LocalsearchEvaluator localsearchEvaluator = new LocalsearchEvaluator(computationMatrix, networkMatrix, instanceData);
+        SemiactiveLocalsearchEvaluator semiactiveLocalsearchEvaluator = new SemiactiveLocalsearchEvaluator(computationMatrix, networkMatrix, instanceData);
 
         //Asserts
 
@@ -247,7 +247,7 @@ public class LocalsearchEvaluatorTest {
 
             double generatedSolutionMakespan = fitnessCalculator.calculateFitness(gn.generatedSolution()).fitness().get("makespan");
 
-            double makespanDifference = localsearchEvaluator.computeMakespanEnhancement(originalSolution, gn.generatedSolution(), gn.movement());
+            double makespanDifference = semiactiveLocalsearchEvaluator.computeMakespanEnhancement(originalSolution, gn.generatedSolution(), gn.movement());
 
 
             //System.out.println("\n\nNEW GENERATED NEIGHBOR\n\tOriginal solution makespan: " + originalSolutionMakespan + "\n\tActual solution makespan: " + generatedSolutionMakespan + "\n\tDifference: " + makespanDifference + "\n\t\n\n");
@@ -301,7 +301,7 @@ public class LocalsearchEvaluatorTest {
 
         List<GeneratedNeighbor> generatedNeighbors = new NeighborhoodChangeHostPositional(instanceData).execute(originalSolution, 5);
 
-        LocalsearchEvaluator localsearchEvaluator = new LocalsearchEvaluator(computationMatrix, networkMatrix, instanceData);
+        SemiactiveLocalsearchEvaluator semiactiveLocalsearchEvaluator = new SemiactiveLocalsearchEvaluator(computationMatrix, networkMatrix, instanceData);
 
         //Asserts
 
@@ -311,7 +311,7 @@ public class LocalsearchEvaluatorTest {
 
             double generatedSolutionMakespan = fitnessCalculator.calculateFitness(gn.generatedSolution()).fitness().get("makespan");
 
-            double makespanDifference = localsearchEvaluator.computeMakespanEnhancement(originalSolution, gn.generatedSolution(), gn.movement());
+            double makespanDifference = semiactiveLocalsearchEvaluator.computeMakespanEnhancement(originalSolution, gn.generatedSolution(), gn.movement());
 
 
             //System.out.println("\n\nNEW GENERATED NEIGHBOR\n\tOriginal solution makespan: " + originalSolutionMakespan + "\n\tActual solution makespan: " + generatedSolutionMakespan + "\n\tDifference: " + makespanDifference + "\n\t\n\n");
@@ -365,7 +365,7 @@ public class LocalsearchEvaluatorTest {
 
         List<GeneratedNeighbor> generatedNeighbors = new NeighborhoodSwapHostPositional().execute(originalSolution, 5);
 
-        LocalsearchEvaluator localsearchEvaluator = new LocalsearchEvaluator(computationMatrix, networkMatrix, instanceData);
+        SemiactiveLocalsearchEvaluator semiactiveLocalsearchEvaluator = new SemiactiveLocalsearchEvaluator(computationMatrix, networkMatrix, instanceData);
 
         //Asserts
 
@@ -375,7 +375,7 @@ public class LocalsearchEvaluatorTest {
 
             double generatedSolutionMakespan = fitnessCalculator.calculateFitness(gn.generatedSolution()).fitness().get("makespan");
 
-            double makespanDifference = localsearchEvaluator.computeMakespanEnhancement(originalSolution, gn.generatedSolution(), gn.movement());
+            double makespanDifference = semiactiveLocalsearchEvaluator.computeMakespanEnhancement(originalSolution, gn.generatedSolution(), gn.movement());
 
 
             //System.out.println("\n\nNEW GENERATED NEIGHBOR\n\tOriginal solution makespan: " + originalSolutionMakespan + "\n\tActual solution makespan: " + generatedSolutionMakespan + "\n\tDifference: " + makespanDifference + "\n\t\n\n");
