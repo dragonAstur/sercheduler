@@ -241,26 +241,26 @@ public class CommandUtils {
                                                Random random, List<Objective> objectives, long limitTime,
                                                List<NeighborhoodOperatorLazy> operatorList,
                                                int lsaIterationsLimit, MemeticObserver observer, String fileName,
-                                               String memeticAlgorithmName, int neighborsLimit) {
+                                               String memeticAlgorithmName, int neighborsLimit, boolean isActive) {
 
         //TODO: diseñar mejor: por un lado un método que devuelva un MemeticAlgorithmBuilder sin especificar applier,
         // otro que en función del memeticAlgorithmName te devuelva el applier correspondiente
 
         return switch (memeticAlgorithmName.toLowerCase()) {
             case "mae" -> createMAe(problem, populationSize, offspringPopulationSize, crossover, mutation, termination,
-                    random, objectives, limitTime, operatorList, lsaIterationsLimit, observer, fileName, neighborsLimit);
+                    random, objectives, limitTime, operatorList, lsaIterationsLimit, observer, fileName, neighborsLimit, isActive);
             case "ma5" -> createMAPercentage(problem, populationSize, offspringPopulationSize, crossover, mutation, termination,
                     random, objectives, limitTime, operatorList, lsaIterationsLimit, observer, fileName, 0.05,
-                    neighborsLimit);
+                    neighborsLimit, isActive);
             case "ma20" -> createMAPercentage(problem, populationSize, offspringPopulationSize, crossover, mutation, termination,
                     random, objectives, limitTime, operatorList, lsaIterationsLimit, observer, fileName, 0.2,
-                    neighborsLimit);
+                    neighborsLimit, isActive);
             case "ma100" -> createMAPercentage(problem, populationSize, offspringPopulationSize, crossover, mutation, termination,
                     random, objectives, limitTime, operatorList, lsaIterationsLimit, observer, fileName, 1,
-                    neighborsLimit);
+                    neighborsLimit, isActive);
             case "ma5+e" -> createMApercentageAndElitist(problem, populationSize, offspringPopulationSize, crossover, mutation, termination,
                     random, objectives, limitTime, operatorList, lsaIterationsLimit, observer, fileName, 0.05,
-                    neighborsLimit);
+                    neighborsLimit, isActive);
             default ->
                     throw new IllegalArgumentException("Could not identify this type of memetic algorithm: " + memeticAlgorithmName);
         };
@@ -272,7 +272,7 @@ public class CommandUtils {
                                               Random random, List<Objective> objectives, long limitTime,
                                               List<NeighborhoodOperatorLazy> operatorList,
                                               int lsaIterationsLimit, MemeticObserver observer, String fileName,
-                                              double percentage, int neighborsLimit){
+                                              double percentage, int neighborsLimit, boolean isActive){
         return new MemeticAlgorithmBuilder(
                 "Memetic",
                 problem,
@@ -283,7 +283,8 @@ public class CommandUtils {
                 limitTime,
                 operatorList,
                 lsaIterationsLimit,
-                fileName)
+                fileName,
+                isActive)
                 .setTermination(termination)
                 .setEvaluation(new MemeticSequentialEvaluation<>(problem))
                 .setSelection(new ScheduleSelection(random))
@@ -300,7 +301,7 @@ public class CommandUtils {
                                               Random random, List<Objective> objectives, long limitTime,
                                               List<NeighborhoodOperatorLazy> operatorList,
                                               int lsaIterationsLimit, MemeticObserver observer, String fileName,
-                                              int neighborsLimit){
+                                              int neighborsLimit, boolean isActive){
         return new MemeticAlgorithmBuilder(
                 "Memetic",
                 problem,
@@ -311,7 +312,8 @@ public class CommandUtils {
                 limitTime,
                 operatorList,
                 lsaIterationsLimit,
-                fileName)
+                fileName,
+                isActive)
                 .setTermination(termination)
                 .setEvaluation(new MemeticSequentialEvaluation<>(problem)) //TODO: aquí había una llamada al método privado "getEvaluator()"
                 .setSelection(new ScheduleSelection(random))
@@ -327,7 +329,7 @@ public class CommandUtils {
                                                                  Random random, List<Objective> objectives, long limitTime,
                                                                  List<NeighborhoodOperatorLazy> operatorList,
                                                                  int lsaIterationsLimit, MemeticObserver observer, String fileName,
-                                                                 double percentage, int neighborsLimit){
+                                                                 double percentage, int neighborsLimit, boolean isActive){
         return new MemeticAlgorithmBuilder(
                 "Memetic",
                 problem,
@@ -338,7 +340,8 @@ public class CommandUtils {
                 limitTime,
                 operatorList,
                 lsaIterationsLimit,
-                fileName)
+                fileName,
+                isActive)
                 .setTermination(termination)
                 .setEvaluation(new MemeticSequentialEvaluation<>(problem))
                 .setSelection(new ScheduleSelection(random))

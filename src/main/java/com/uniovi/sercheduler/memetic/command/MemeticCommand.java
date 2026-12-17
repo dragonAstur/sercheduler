@@ -125,7 +125,7 @@ public class MemeticCommand {
 
                     var problem =
                             createSpecificProblem(workflowsPath, hostsPath, type, seed, benchmark, f, i,
-                                    experimentConfig, objectives, false);
+                                    experimentConfig, objectives, active);
                     schedulingProblemList.add(problem);
 
 
@@ -148,7 +148,7 @@ public class MemeticCommand {
                         algorithm =
                                 createMA(problem, populationSize, offspringPopulationSize, crossover, mutation,
                                         termination, random, objectives, limitTime, operatorList, lsaIterationsLimit,
-                                        observer, fileName, memeticAlgorithmName, neighborsLimit);
+                                        observer, fileName, memeticAlgorithmName, neighborsLimit, active);
 
 
                         algorithmList.add(new ExperimentAlgorithm<>(algorithm, f, experimentProblem, run));

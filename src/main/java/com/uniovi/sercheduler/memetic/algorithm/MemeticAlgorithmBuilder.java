@@ -3,10 +3,7 @@ package com.uniovi.sercheduler.memetic.algorithm;
 import com.uniovi.sercheduler.jmetal.problem.SchedulePermutationSolution;
 import com.uniovi.sercheduler.jmetal.problem.SchedulingProblem;
 import com.uniovi.sercheduler.localsearch.algorithms.localsearchalgorithm.LocalSearchAlgorithm;
-import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.InitialSolutionGeneratorSpecified;
-import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.NeighborLimiter;
-import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.TerminationCriterion;
-import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.UpgradeIterationAndTimeLimitTermination;
+import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.*;
 import com.uniovi.sercheduler.localsearch.operator.NeighborhoodOperatorLazy;
 import com.uniovi.sercheduler.memetic.algorithm.components.ElitistLsaApplier;
 import com.uniovi.sercheduler.memetic.algorithm.components.LsaApplier;
@@ -48,12 +45,13 @@ public class MemeticAlgorithmBuilder {
 
     private LsaApplier lsaApplier;
 
+
     public MemeticAlgorithmBuilder(String name, SchedulingProblem problem, int populationSize,
                                    int offspringPopulationSize,
                                    CrossoverOperator<SchedulePermutationSolution> crossover,
                                    MutationOperator<SchedulePermutationSolution> mutation,
                                    Long limitTime, List<NeighborhoodOperatorLazy> operatorList,
-                                   int lsaIterationsLimit, String fileName){
+                                   int lsaIterationsLimit, String fileName, boolean isActive){
 
         this.name = name;
         this.fileName = fileName;
@@ -73,6 +71,9 @@ public class MemeticAlgorithmBuilder {
                 .terminationCriterion(terminationCriterion)
                 .initialSolutionGenerator(this.initialSolutionGenerator);
                 //.operatorSelector(new RandomOperatorSelector())         //TODO: esto debería venir por comandos
+
+        if(isActive)
+            this.lsaBuilder.localSearchEvaluatorGenerator(new LocalsearchEvaluatorGeneratorActive(problem));
 
         this.lsaApplier = new ElitistLsaApplier();
 
@@ -125,6 +126,7 @@ public class MemeticAlgorithmBuilder {
 
 
     public MemeticAlgorithm build() {
+
         return new MemeticAlgorithm(this.name, this.createInitialPopulation, this.evaluation, this.termination,
                 this.selection, this.variation, this.replacement, this.lsaBuilder.build(), this.operatorList, this.observer,
                 this.fileName, this.lsaApplier) {

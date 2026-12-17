@@ -30,7 +30,7 @@ public interface NeighborSelector {
     SchedulePermutationSolution selectBestNeighborGlobal(SchedulePermutationSolution originalSolution,
                                                          SchedulePermutationSolution bestSolutionKnown,
                                                          List<GeneratedNeighbor> neighborsList,
-                                                         SemiactiveLocalsearchEvaluator evaluator,
+                                                         IncrementalEvaluator evaluator,
                                                          TerminationCriterion terminationCriterion,
                                                          Observer observer);
 

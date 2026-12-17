@@ -5,6 +5,7 @@ import com.uniovi.sercheduler.jmetal.problem.SchedulingProblem;
 import com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents.*;
 import com.uniovi.sercheduler.localsearch.algorithms.multistartcomponents.AllOperatorSelector;
 import com.uniovi.sercheduler.localsearch.algorithms.multistartcomponents.OperatorSelector;
+import com.uniovi.sercheduler.localsearch.evaluator.IncrementalEvaluator;
 import com.uniovi.sercheduler.localsearch.evaluator.SemiactiveLocalsearchEvaluator;
 import com.uniovi.sercheduler.localsearch.observer.Observer;
 import com.uniovi.sercheduler.localsearch.operator.GeneratedNeighbor;
@@ -66,7 +67,7 @@ public class LocalSearchAlgorithm {
         public Builder(SchedulingProblem problem){
             this.fitnessCalculatorGenerator = new FitnessCalculatorGeneratorImpl(problem);
             this.initialSolutionGenerator = new InitialSolutionGeneratorImpl(problem);
-            this.localSearchEvaluatorGenerator = new LocalSearchEvaluatorGeneratorImpl(problem);
+            this.localSearchEvaluatorGenerator = new LocalSearchEvaluatorGeneratorSemiactive(problem);
         }
 
         public Builder fitnessCalculatorGenerator(FitnessCalculatorGenerator fitnessCalculatorGenerator){
@@ -131,7 +132,7 @@ public class LocalSearchAlgorithm {
     ) {
         FitnessCalculator fitnessCalculator = fitnessCalculatorGenerator.createFitnessCalculator();
         SchedulePermutationSolution actualSolution = initialSolutionGenerator.createInitialSolution(fitnessCalculator);
-        SemiactiveLocalsearchEvaluator evaluator = localSearchEvaluatorGenerator.createLocalSearchEvaluator(fitnessCalculator);
+        IncrementalEvaluator evaluator = localSearchEvaluatorGenerator.createLocalSearchEvaluator(fitnessCalculator);
 
         List<GeneratedNeighbor> neighbors;
         SchedulePermutationSolution bestNeighbor;
@@ -179,7 +180,7 @@ public class LocalSearchAlgorithm {
 
         FitnessCalculator fitnessCalculator = fitnessCalculatorGenerator.createFitnessCalculator();
         SchedulePermutationSolution actualSolution = initialSolutionGenerator.createInitialSolution(fitnessCalculator);
-        SemiactiveLocalsearchEvaluator evaluator = localSearchEvaluatorGenerator.createLocalSearchEvaluator(fitnessCalculator);
+        IncrementalEvaluator evaluator = localSearchEvaluatorGenerator.createLocalSearchEvaluator(fitnessCalculator);
 
         Stream<GeneratedNeighbor> neighbors;
         Optional<GeneratedNeighbor> maybeBetterNeighbor;
