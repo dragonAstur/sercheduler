@@ -57,7 +57,7 @@ public class MemeticCommand {
             @Option(shortNames = 'P', defaultValue = "100") int populationSize,
             @Option(shortNames = 'V', defaultValue = "-1") int neighborsLimit,
             @Option(defaultValue = "false") boolean taguchi,
-            @Option(shortNames = 'A', defaultValue = "false") boolean active
+            @Option(defaultValue = "false") boolean active
     ) {
 
         return executeMemetic(workflowsPath, hostsPath, type, limitTime, seed, experimentPath, experimentConfigFile,

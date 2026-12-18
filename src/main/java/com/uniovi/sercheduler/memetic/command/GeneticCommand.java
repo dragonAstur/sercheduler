@@ -36,7 +36,6 @@ public class GeneticCommand {
 
   static final Logger LOG = LoggerFactory.getLogger(GeneticCommand.class);
 
-
   @Command(command = "genetic")
   public String experiment(
       @Option(shortNames = 'W') String workflowsPath,
@@ -49,7 +48,7 @@ public class GeneticCommand {
       @Option(shortNames = 'E', defaultValue = "-1") long periodicTimeForMakespanEvolution,
       @Option(shortNames = 'N', defaultValue = "experiment") String fileName,
       @Option(shortNames = 'P', defaultValue = "100") int populationSize,
-      @Option(shortNames = 'A', defaultValue = "false") boolean active) {
+      @Option(defaultValue = "false") boolean active) {
 
     return executeGenetic(workflowsPath, hostsPath, type, limitTime, seed, experimentPath, experimentConfigFile,
             periodicTimeForMakespanEvolution, fileName, populationSize, active);
