@@ -1,6 +1,7 @@
 package com.uniovi.sercheduler.localsearch.algorithms.localsearchcomponents;
 
 import com.uniovi.sercheduler.jmetal.problem.SchedulePermutationSolution;
+import com.uniovi.sercheduler.localsearch.evaluator.ActiveLocalsearchEvaluator;
 import com.uniovi.sercheduler.localsearch.evaluator.IncrementalEvaluator;
 import com.uniovi.sercheduler.localsearch.evaluator.SemiactiveLocalsearchEvaluator;
 import com.uniovi.sercheduler.localsearch.evaluator.SemiactivePreparedEvaluation;
@@ -24,6 +25,7 @@ public class NeighborSelectorImpl implements NeighborSelector {
                                                               TerminationCriterion terminationCriterion, Observer observer) {
         // Custom criteria or evaluators may depend on the complete evaluated solution.
         AcceptanceCriterionImpl makespanCriterion = acceptanceCriterion.getClass() == AcceptanceCriterionImpl.class
+                && supportsMakespanShortcut(evaluator)
                 ? (AcceptanceCriterionImpl) acceptanceCriterion : null;
 
         P prepared = evaluator.prepare(actualSolution);
@@ -48,6 +50,12 @@ public class NeighborSelectorImpl implements NeighborSelector {
                     return acceptanceCriterion.checkAcceptance(actualSolution, neighbor.generatedSolution());
                 })
                 .findFirst();   //this breaks laziness
+    }
+
+    private static boolean supportsMakespanShortcut(IncrementalEvaluator<?> evaluator) {
+        Class<?> evaluatorClass = evaluator.getClass();
+        return evaluatorClass == SemiactiveLocalsearchEvaluator.class
+                || evaluatorClass == ActiveLocalsearchEvaluator.class;
     }
 
     public int getNumberOfGeneratedNeighbors(){
